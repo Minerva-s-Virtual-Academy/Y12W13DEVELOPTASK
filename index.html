@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Develop Task: Text Files</title>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<style>
+  :root {
+    --navy: #1f4e79;
+    --navy-light: #eaf2fb;
+    --line: #c9d9ea;
+    --text: #2d3b45;
+    --code-bg: #f4f6f8;
+    --code-border: #d0d7de;
+    --green: #2e7d32;
+    --green-bg: #f3faf1;
+    --green-border: #b7d3b0;
+    --red: #b3261e;
+    --red-bg: #fdf1f0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #ffffff;
+    color: var(--text);
+    font-family: Arial, Helvetica, sans-serif;
+    line-height: 1.6;
+  }
+  .page { max-width: 900px; margin: 0 auto; padding: 20px 16px 40px; }
+  h1 {
+    color: var(--navy);
+    font-size: 1.6rem;
+    border-bottom: 3px solid var(--navy);
+    padding-bottom: 6px;
+    margin-top: 0;
+  }
+  h2 {
+    color: var(--navy);
+    font-size: 1.25rem;
+    border-bottom: 2px solid var(--line);
+    padding-bottom: 4px;
+    margin-top: 36px;
+  }
+  .instruction {
+    background: var(--navy-light);
+    border-left: 5px solid var(--navy);
+    padding: 10px 14px;
+  }
+  .status {
+    font-size: 0.9rem;
+    color: #5a6b78;
+    margin: 8px 0 0;
+  }
+  .question { margin: 22px 0 28px; }
+  .question > p { margin-bottom: 6px; }
+  code {
+    font-family: Consolas, "Courier New", monospace;
+    background: var(--code-bg);
+    padding: 1px 4px;
+    border-radius: 3px;
+  }
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--code-border);
+    border-radius: 4px;
+    padding: 10px;
+    font-family: Consolas, "Courier New", monospace;
+    overflow-x: auto;
+    margin: 6px 0;
+  }
+  pre code { background: none; padding: 0; }
+
+  /* Sandbox */
+  .sandbox {
+    border: 1px solid var(--code-border);
+    border-radius: 6px;
+    overflow: hidden;
+    margin: 10px 0;
+  }
+  .sandbox-head {
+    background: var(--navy);
+    color: #fff;
+    font-size: 0.85rem;
+    padding: 6px 10px;
+    font-weight: bold;
+  }
+  .sandbox textarea {
+    display: block;
+    width: 100%;
+    min-height: 120px;
+    border: 0;
+    border-bottom: 1px solid var(--code-border);
+    padding: 10px;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    resize: vertical;
+    background: #fbfcfd;
+    color: #1b1f23;
+    tab-size: 4;
+  }
+  .sandbox textarea:focus { outline: 2px solid #7aa7d6; outline-offset: -2px; }
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 10px;
+    background: #f7f9fb;
+    border-bottom: 1px solid var(--code-border);
+  }
+  button {
+    font: inherit;
+    font-size: 0.9rem;
+    border-radius: 4px;
+    padding: 6px 14px;
+    cursor: pointer;
+    border: 1px solid transparent;
+  }
+  button:disabled { opacity: 0.6; cursor: wait; }
+  .run { background: var(--navy); color: #fff; }
+  .run:hover { background: #163a5a; }
+  .check { background: var(--green); color: #fff; }
+  .check:hover { background: #22602a; }
+  .reset { background: #fff; color: var(--text); border-color: var(--code-border); }
+  .reset:hover { background: #eef1f4; }
+  .output {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    min-height: 44px;
+    background: #1e2329;
+    color: #e6edf3;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .output.error { color: #ffb4ab; }
+  .feedback {
+    display: none;
+    padding: 8px 12px;
+    font-size: 0.95rem;
+    border-top: 1px solid var(--code-border);
+  }
+  .feedback.pass { display: block; background: var(--green-bg); color: var(--green); }
+  .feedback.fail { display: block; background: var(--red-bg); color: var(--red); }
+  .hint { font-size: 0.8rem; color: #5a6b78; margin: 4px 0 0; }
+
+  details {
+    border: 1px solid var(--green-border);
+    border-radius: 4px;
+    padding: 8px 12px;
+    background: var(--green-bg);
+    margin-top: 10px;
+  }
+  summary { cursor: pointer; font-weight: bold; color: var(--green); }
+  ol { margin-top: 0; }
+  a { color: var(--navy); }
+
+  @media (max-width: 600px) {
+    h1 { font-size: 1.35rem; }
+    .buttons button { flex: 1 1 auto; }
+  }
+
+  .status { font-size: 0.9rem; color: #5a6b78; margin: 8px 0 0; }
+  .feedback { white-space: pre-wrap; }
+  .feedback.fail { font-family: Consolas, "Courier New", monospace; }
+  summary { list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  p code, li code { overflow-wrap: anywhere; }
+  .sandbox textarea { white-space: pre; overflow-x: auto; }
+
+  details.reveal { border: 1px solid #b7d3b0; background: #f3faf1; }
+  details.reveal summary { color: #2e7d32; }
+  details.reveal.locked { border-color: #d0d7de; background: #f7f9fb; }
+  details.reveal.locked summary { color: #5a6b78; }
+  details.reveal.locked summary::after { content: "  🔒"; }
+  .lock-note { display: none; margin: 6px 0 0; color: #5a6b78; }
+  details.reveal.locked.show-note + .lock-note { display: block; }
+  .reveal-body .label { font-weight: bold; color: #2e7d32; }
+  .answer-box { margin: 10px 0; }
+  .answer-box label { display: block; font-weight: bold; color: #1f4e79; margin-bottom: 4px; }
+  .answer-box textarea {
+    display: block; width: 100%; min-height: 110px; box-sizing: border-box;
+    border: 2px dashed #9dbbd8; border-radius: 6px; background: #fffdf5;
+    padding: 10px; font-family: Consolas, "Courier New", monospace; font-size: 0.95rem; line-height: 1.5;
+    resize: vertical; color: #1b1f23;
+  }
+  .answer-box textarea:focus { outline: none; border-style: solid; border-color: #1f4e79; }
+  .copy-panel { border: 1px solid #c9d9ea; border-radius: 6px; padding: 6px 16px 14px; background: #eaf2fb; }
+  .copy-msg { min-height: 1.4em; margin: 8px 0 0; font-weight: bold; color: #2e7d32; }
+  table.mini { border-collapse: collapse; margin: 6px 0 10px; font-size: 0.95rem; }
+  table.mini th, table.mini td { border: 1px solid #d0d7de; padding: 4px 10px; text-align: left; }
+  table.mini th { background: #eaf2fb; }
+</style>
+</head>
+<body>
+<div class="page">
+
+<h1>🧠 Develop Task: Text Files</h1>
+<p class="instruction"><strong>Instruction:</strong> Answer each of the 10 short questions below. Write your prediction or explanation in the <strong>✏️ Your answer</strong> box first, then test your idea in the Python sandbox. Use <strong>✔ Check my code</strong> where it appears. Then open <strong>▶ Show answer</strong> under the question to check your work. It unlocks once you have had a go. (Estimated Time: 35 minutes)</p>
+<p class="status" id="py-status">⏳ Loading Python… the first run can take a few seconds.</p>
+<p>ℹ️ The files in this page (such as <code>colours.txt</code>) only exist inside the web page. Each sandbox puts its practice files back to how they started every time you press Run.</p>
+
+<h2>Progress Tracker</h2>
+<ul>
+  <li>1. Opening, Reading and Writing (Questions 1–3)</li>
+  <li>2. Saving Records (Questions 4–6)</li>
+  <li>3. Loading Records (Questions 7–8)</li>
+  <li>📝 Exam-Style Questions (Questions 9–10)</li>
+</ul>
+
+<!-- ================= SECTION 1 ================= -->
+<h2>1. Opening, Reading and Writing</h2>
+
+<div class="question">
+  <p><strong>🛠️ Question 1:</strong> <code>colours.txt</code> holds three lines: <code>red</code>, <code>green</code> and <code>blue</code>. Predict all three values printed, then run the code to check.</p>
+  <div class="answer-box">
+    <label for="ans1">✏️ Your answer</label>
+    <textarea id="ans1" class="ans" data-q="1" rows="4" spellcheck="false" placeholder="Write what you think each of the 3 lines will print."></textarea>
+  </div>
+  <div class="sandbox" data-files="colours.txt">
+<textarea spellcheck="false">f = open("colours.txt", "r")
+text = f.read()
+f.close()
+print(type(text))
+print(text[0:3])
+print(text.count("\n"))</textarea>
+  </div>
+  <details class="reveal locked" data-q="1">
+    <summary>▶ Show answer</summary>
+    <div class="reveal-body">
+<pre><code>&lt;class 'str'&gt;
+red
+3</code></pre>
+<ul>
+  <li><code>read()</code> gives the whole file as <strong>one string</strong>.</li>
+  <li>So you can slice it like any string: <code>text[0:3]</code> is the first three characters, <code>red</code>.</li>
+  <li>Every line ends with an invisible <code>"\n"</code>, so there are <strong>3</strong> of them.</li>
+</ul>
+    </div>
+  </details>
+  <p class="lock-note">🔒 Have a go first: write your answer or run your code, then the answer unlocks.</p>
+</div>
+
+<div class="question">
+  <p><strong>🛠️ Question 2:</strong> This program should add <code>yellow</code> to the end of <code>colours.txt</code>. Run it, name the error, explain why it happens, and fix it.</p>
+  <div class="answer-box">
+    <label for="ans2">✏️ Your answer</label>
+    <textarea id="ans2" class="ans" data-q="2" rows="4" spellcheck="false" placeholder="Name the error, explain why it happens, and write the fixed line."></textarea>
+  </div>
+  <div class="sandbox" data-files="colours.txt">
+<textarea spellcheck="false">f = open("colours.txt", "r")
+f.write("yellow\n")
+f.close()
+
+f = open("colours.txt", "r")
+print(f.read())
+f.close()</textarea>
+  </div>
+  <details>
+    <summary>💡 Need a hint?</summary>
+    <p>Look at the letter in the first <code>open()</code>. What is that mode for? Which mode adds to the end <strong>without</strong> wiping the file?</p>
+  </details>
+  <details class="reveal locked" data-q="2">
+    <summary>▶ Show answer</summary>
+    <div class="reveal-body">
+<p>It raises <strong><code>UnsupportedOperation: not writable</code></strong>. The file was opened in <code>"r"</code> (read) mode, so Python will not let you write to it.</p>
+<p>The fix is <strong>append</strong> mode:</p>
+<pre><code>f = open("colours.txt", "a")</code></pre>
+<p>Using <code>"w"</code> would also stop the error, but it would <strong>wipe</strong> red, green and blue, leaving only yellow.</p>
+    </div>
+  </details>
+  <p class="lock-note">🔒 Have a go first: write your answer or run your code, then the answer unlocks.</p>
+</div>
+
+<div class="question">
+  <p><strong>🛠️ Question 3:</strong> Use a <code>for</code> loop to write the first five lines of a times table to <code>seven.txt</code>, one sum per line. Use the variable <code>number</code> so the program would also work for another table.</p>
+  <pre><code>1 x 7 = 7
+2 x 7 = 14
+3 x 7 = 21
+4 x 7 = 28
+5 x 7 = 35</code></pre>
+  <div class="sandbox" data-q="3" data-check="q3" data-verify="Check my code" data-files="seven.txt">
+<textarea spellcheck="false">number = 7
+
+# Write the five lines to seven.txt below
+
+
+# This part reads the file back so you can see it
+f = open("seven.txt", "r")
+print(f.read())
+f.close()</textarea>
+  </div>
+  <details>
+    <summary>💡 Need a hint?</summary>
+    <p>Open the file with <code>"w"</code> <strong>before</strong> the loop and close it <strong>after</strong>. <code>for i in range(1, 6):</code> gives 1 to 5. An f-string such as <code>f"{i} x {number} = {i * number}\n"</code> builds each line.</p>
+  </details>
+  <details class="reveal locked" data-q="3">
+    <summary>▶ Show answer</summary>
+    <div class="reveal-body">
+<pre><code>number = 7
+f = open("seven.txt", "w")
+for i in range(1, 6):
+    f.write(f"{i} x {number} = {i * number}\n")
+f.close()</code></pre>
+<p>The file is opened once, written to five times inside the loop, and closed once at the end. The f-string turns the numbers into text for you, and the <code>"\n"</code> starts a new line each time. Opening the file <em>inside</em> the loop with <code>"w"</code> would wipe it every time, leaving only the last line.</p>
+    </div>
+  </details>
+  <p class="lock-note">🔒 Have a go first: write your answer or run your code, then the answer unlocks.</p>
+</div>
+
+<!-- ================= SECTION 2 ================= -->
+<h2>2. Saving Records</h2>
+
+<div class="question">
+  <p><strong>🛠️ Question 4:</strong> Predict the two lines printed. Look carefully at where the <code>"\n"</code> characters are.</p>
+  <div class="answer-box">
+    <label for="ans4">✏️ Your answer</label>
+    <textarea id="ans4" class="ans" data-q="4" rows="3" spellcheck="false" placeholder="Write what you think each of the 2 lines will print."></textarea>
+  </div>
+  <div class="sandbox">
+<textarea spellcheck="false">f = open("tally.txt", "w")
+f.write("A")
+f.write("B\n")
+f.close()
+
+f = open("tally.txt", "a")
+f.write("C\n")
+f.close()
+
+f = open("tally.txt", "r")
+lines = f.readlines()
+f.close()
+print(lines)
+print(len(lines))</textarea>
+  </div>
+  <details class="reveal locked" data-q="4">
+    <summary>▶ Show answer</summary>
+    <div class="reveal-body">
+<pre><code>['AB\n', 'C\n']
+2</code></pre>
+<ul>
+  <li><code>write()</code> never starts a new line by itself, so <code>"A"</code> and <code>"B\n"</code> end up on the <strong>same</strong> line: <code>AB</code>.</li>
+  <li><code>"a"</code> keeps that line and adds <code>C</code> on the end.</li>
+  <li><code>readlines()</code> gives a list with one string per line, so there are <strong>2</strong> lines, not 3.</li>
+</ul>
+    </div>
+  </details>
+  <p class="lock-note">🔒 Have a go first: write your answer or run your code, then the answer unlocks.</p>
+</div>
+
+<div class="question">
+  <p><strong>🛠️ Question 5:</strong> This program should save one club member as the line <code>Zara,13</code>. Run it, name the error, explain why it happens, and give <strong>two</strong> different ways to fix line 4.</p>
+  <div class="answer-box">
+    <label for="ans5">✏️ Your answer</label>
+    <textarea id="ans5" class="ans" data-q="5" rows="5" spellcheck="false" placeholder="Name the error, explain why it happens, and write your two fixes."></textarea>
+  </div>
+  <div class="sandbox">
+<textarea spellcheck="false">name = "Zara"
+age = 13
+f = open("club.txt", "w")
+f.write(name + "," + age + "\n")
+f.close()</textarea>
+  </div>
+  <details>
+    <summary>💡 Need a hint?</summary>
+    <p>What type is <code>age</code>? Can you use <code>+</code> to join text and a number?</p>
+  </details>
+  <details class="reveal locked" data-q="5">
+    <summary>▶ Show answer</summary>
+    <div class="reveal-body">
+<p>It raises <strong><code>TypeError: can only concatenate str (not "int") to str</code></strong>. <code>age</code> is an integer, and <code>+</code> can only join strings to strings. A text file can only hold text, so the number has to become text first.</p>
+<p>Either fix writes <code>Zara,13</code>:</p>
+<pre><code>f.write(name + "," + str(age) + "\n")   # str() turns 13 into "13"
+f.write(f"{name},{age}\n")              # an f-string does it for you</code></pre>
+    </div>
+  </details>
+  <p class="lock-note">🔒 Have a go first: write your answer or run your code, then the answer unlocks.</p>
+</div>
+
+<div class="question">
+  <p><strong>🛠️ Question 6:</strong> Each record holds a bus route, its departure time and how many seats are free. Save every record to <code>buses.txt</code>, one record per line, with commas between the fields and <strong>no spaces</strong>.</p>
+  <pre><code>X1,08:15,12
+24,08:40,5
+7A,09:05,20</code></pre>
+  <div class="sandbox" data-q="6" data-check="q6" data-verify="Check my code" data-files="buses.txt">
+<textarea spellcheck="false">buses = [["X1", "08:15", 12],
+         ["24", "08:40", 5],
+         ["7A", "09:05", 20]]
+
+# Write every record to buses.txt below
+
+
+# This part reads the file back so you can see it
+f = open("buses.txt", "r")
+print(f.read())
+f.close()</textarea>
+  </div>
+  <details>
+    <summary>💡 Need a hint?</summary>
+    <p>Loop through <code>buses</code>. The route and time are already strings, but the seats field (index 2) is a number, so it needs <code>str()</code>.</p>
+  </details>
+  <details class="reveal locked" data-q="6">
+    <summary>▶ Show answer</summary>
+    <div class="reveal-body">
+<pre><code>f = open("buses.txt", "w")
+for bus in buses:
+    f.write(bus[0] + "," + bus[1] + "," + str(bus[2]) + "\n")
+f.close()</code></pre>
+<p>Each record becomes one line. Commas separate the fields, <code>str()</code> turns the seat count into text, and <code>"\n"</code> ends each line. <code>f.write(f"{bus[0]},{bus[1]},{bus[2]}\n")</code> works too.</p>
+    </div>
+  </details>
+  <p class="lock-note">🔒 Have a go first: write your answer or run your code, then the answer unlocks.</p>
+</div>
+
+<!-- ================= SECTION 3 ================= -->
+<h2>3. Loading Records</h2>
+
+<div class="question">
+  <p><strong>🛠️ Question 7:</strong> <code>temps.txt</code> holds a day and a temperature on each line: <code>Mon,14</code>, <code>Tue,9</code>, <code>Wed,17</code>. Predict all four values printed.</p>
+  <div class="answer-box">
+    <label for="ans7">✏️ Your answer</label>
+    <textarea id="ans7" class="ans" data-q="7" rows="5" spellcheck="false" placeholder="Write what you think each of the 4 lines will print."></textarea>
+  </div>
+  <div class="sandbox" data-files="temps.txt">
+<textarea spellcheck="false">f = open("temps.txt", "r")
+line = f.readline()
+fields = line.strip("\n").split(",")
+print(fields)
+print(fields[1] + fields[1])
+print(int(fields[1]) + int(fields[1]))
+rest = f.readlines()
+f.close()
+print(len(rest))</textarea>
+  </div>
+  <details class="reveal locked" data-q="7">
+    <summary>▶ Show answer</summary>
+    <div class="reveal-body">
+<pre><code>['Mon', '14']
+1414
+28
+2</code></pre>
+<ul>
+  <li><code>readline()</code> reads only the first line. <code>strip("\n")</code> removes the newline and <code>split(",")</code> cuts it into a list.</li>
+  <li><code>fields[1]</code> is the <strong>string</strong> <code>"14"</code>, so <code>+</code> joins the text: <code>1414</code>.</li>
+  <li>After <code>int()</code> they are numbers, so <code>+</code> adds: <code>28</code>.</li>
+  <li>Python remembers its place, so <code>readlines()</code> only gets the <strong>2</strong> lines that are left.</li>
+</ul>
+    </div>
+  </details>
+  <p class="lock-note">🔒 Have a go first: write your answer or run your code, then the answer unlocks.</p>
+</div>
+
+<div class="question">
+  <p><strong>🛠️ Question 8:</strong> <code>rsvp.txt</code> holds party replies: <code>Ana,Yes</code>, <code>Bo,No</code>, <code>Cal,Yes</code>. This program should count the <code>Yes</code> replies, but it prints <strong>0</strong> and there is no error message. Explain why, and fix it.</p>
+  <div class="answer-box">
+    <label for="ans8">✏️ Your answer</label>
+    <textarea id="ans8" class="ans" data-q="8" rows="5" spellcheck="false" placeholder="Explain why the count is 0, and write the fixed line."></textarea>
+  </div>
+  <div class="sandbox" data-files="rsvp.txt">
+<textarea spellcheck="false">yes = 0
+f = open("rsvp.txt", "r")
+for line in f:
+    fields = line.split(",")
+    if fields[1] == "Yes":
+        yes = yes + 1
+f.close()
+print(yes)</textarea>
+  </div>
+  <details>
+    <summary>💡 Need a hint?</summary>
+    <p>Add <code>print(repr(fields[1]))</code> inside the loop and run it again. <code>repr()</code> shows the hidden characters.</p>
+  </details>
+  <details class="reveal locked" data-q="8">
+    <summary>▶ Show answer</summary>
+    <div class="reveal-body">
+<p>Each line still has its newline on the end, so <code>fields[1]</code> is <code>"Yes\n"</code>, not <code>"Yes"</code>. They are different strings, so the <code>if</code> is never true. This is a <strong>logic error</strong>: the program runs but gives the wrong answer.</p>
+<p>Remove the newline before splitting. The program then prints <strong>2</strong>:</p>
+<pre><code>fields = line.strip("\n").split(",")</code></pre>
+    </div>
+  </details>
+  <p class="lock-note">🔒 Have a go first: write your answer or run your code, then the answer unlocks.</p>
+</div>
+
+<!-- ================= EXAM-STYLE ================= -->
+<h2>📝 International A-Level Exam-Style Questions</h2>
+
+<div class="question">
+  <p><strong>🛠️ Question 9:</strong> A gym stores each member’s name and number of visits this month in <code>gym.txt</code>:</p>
+  <pre><code>Ali,12
+Bea,3
+Cem,8
+Dot,15</code></pre>
+  <p>Write a subroutine <code>busy_members(p_filename, p_min)</code> that reads the file and <strong>returns</strong> a list of the names of members with <strong>at least</strong> <code>p_min</code> visits. It must close the file.</p>
+  <p><strong>Expected Output:</strong> <code>['Ali', 'Cem', 'Dot']</code></p>
+  <div class="sandbox" data-q="9" data-check="q9" data-verify="Check my code" data-files="gym.txt">
+<textarea spellcheck="false">def busy_members(p_filename, p_min):
+    # Write your subroutine here
+    return []
+
+
+print(busy_members("gym.txt", 8))</textarea>
+  </div>
+  <details>
+    <summary>💡 Need a hint?</summary>
+    <p>Start with an empty list. For each line: strip, split, then compare <code>int(fields[1])</code> with <code>p_min</code>. “At least” means <code>&gt;=</code>.</p>
+  </details>
+  <details class="reveal locked" data-q="9">
+    <summary>▶ Show answer</summary>
+    <div class="reveal-body">
+<pre><code>def busy_members(p_filename, p_min):
+    names = []
+    f = open(p_filename, "r")
+    for line in f:
+        fields = line.strip("\n").split(",")
+        if int(fields[1]) &gt;= p_min:
+            names.append(fields[0])
+    f.close()
+    return names</code></pre>
+<p><span class="label">Output:</span> <code>['Ali', 'Cem', 'Dot']</code></p>
+<p>Cem has exactly 8 visits, so <code>&gt;=</code> is needed to include him. The visits must be converted with <code>int()</code>: comparing the string <code>"12"</code> with the number 8 would cause a <code>TypeError</code>.</p>
+<p><span class="label">Marking points:</span> the file named by the parameter is opened for reading; each line is stripped and split; the visits field is converted to an integer; <code>&gt;=</code> compares it with <code>p_min</code>; matching names are added to a list; the file is closed; the list is returned.</p>
+    </div>
+  </details>
+  <p class="lock-note">🔒 Have a go first: write your answer or run your code, then the answer unlocks.</p>
+</div>
+
+<div class="question">
+  <p><strong>🛠️ Question 10:</strong> A school fair stores each stall’s takings (in £) for three days in <code>stalls.txt</code>:</p>
+  <pre><code>Cakes,12,15,9
+Books,4,0,7
+Toys,10,14,13</code></pre>
+  <p>Write a subroutine <code>write_totals(p_in, p_out)</code> that:</p>
+  <ol>
+    <li>reads every record from the file <code>p_in</code></li>
+    <li>writes each stall’s name and its <strong>total</strong> takings to a new file <code>p_out</code>, e.g. <code>Cakes,36</code></li>
+    <li><strong>returns</strong> the name of the stall with the biggest total.</li>
+  </ol>
+  <p><strong>Expected Output:</strong></p>
+  <pre><code>Toys
+Cakes,36
+Books,11
+Toys,37</code></pre>
+  <div class="sandbox" data-q="10" data-check="q10" data-verify="Check my code" data-files="stalls.txt,totals.txt">
+<textarea spellcheck="false">def write_totals(p_in, p_out):
+    # Write your subroutine here
+    return ""
+
+
+print(write_totals("stalls.txt", "totals.txt"))
+
+f = open("totals.txt", "r")
+print(f.read())
+f.close()</textarea>
+  </div>
+  <details>
+    <summary>💡 Need a hint?</summary>
+    <p>Open <code>p_in</code> with <code>"r"</code> and <code>p_out</code> with <code>"w"</code> at the start. In the loop, add the three converted numbers, write the line, and keep track of the biggest total and its name.</p>
+  </details>
+  <details class="reveal locked" data-q="10">
+    <summary>▶ Show answer</summary>
+    <div class="reveal-body">
+<pre><code>def write_totals(p_in, p_out):
+    fin = open(p_in, "r")
+    fout = open(p_out, "w")
+    best = ""
+    best_total = -1
+    for line in fin:
+        fields = line.strip("\n").split(",")
+        total = int(fields[1]) + int(fields[2]) + int(fields[3])
+        fout.write(fields[0] + "," + str(total) + "\n")
+        if total &gt; best_total:
+            best_total = total
+            best = fields[0]
+    fin.close()
+    fout.close()
+    return best</code></pre>
+<p><span class="label">Output:</span> <code>Toys</code>, and <code>totals.txt</code> holds <code>Cakes,36</code>, <code>Books,11</code>, <code>Toys,37</code>.</p>
+<p>Two files are open at the same time: one for reading and one for writing. Starting <code>best_total</code> at <code>-1</code> means the first stall always replaces it. The total must be turned back into text with <code>str()</code> before it is written.</p>
+<p><span class="label">Marking points:</span> <code>p_in</code> is opened for reading and <code>p_out</code> for writing; each line is stripped and split; the three takings are converted and added; one line per stall is written with a comma and <code>"\n"</code>; the biggest total and its name are tracked; both files are closed; the name is returned.</p>
+    </div>
+  </details>
+  <p class="lock-note">🔒 Have a go first: write your answer or run your code, then the answer unlocks.</p>
+</div>
+
+<h2>📋 Finished?</h2>
+<div class="copy-panel">
+  <p>Your answers are saved in this browser as you type. Press the button to copy all your answers and your code from Questions 3, 6, 9 and 10, then paste them into your Canvas submission or your notes.</p>
+  <div class="buttons" style="border:0;background:none;padding:0">
+    <button class="run" id="copy-all">📋 Copy all my answers</button>
+    <button class="reset" id="clear-all">🗑 Clear my answers</button>
+  </div>
+  <p id="copy-msg" class="copy-msg" role="status"></p>
+</div>
+
+<h2>🔗 Further Reading &amp; Syllabus Resource Links</h2>
+<ul>
+  <li><a href="https://docs.python.org/3/tutorial/inputoutput.html#reading-and-writing-files" target="_blank" rel="noopener">Official Python Tutorial: Reading and Writing Files</a> - Open modes, read, readline and write, with examples.</li>
+  <li><a href="https://www.w3schools.com/python/python_file_handling.asp" target="_blank" rel="noopener">W3Schools: Python File Handling</a> - Short examples you can try for each mode.</li>
+</ul>
+
+</div>
+
+<!-- Python marking code: sets up the practice files, runs the student's code in a private folder and checks the results -->
+<script type="text/python" id="checker">
+
+import io, json, re, traceback, contextlib, copy
+
+class StudentError(Exception):
+    pass
+
+TIPS = [
+    ("list index out of range", "Tip: that index does not exist. The last index is len(my_list) - 1, or use -1."),
+    ("pop from empty list", "Tip: the list is already empty, so there is nothing to pop."),
+    ("does not support item assignment", "Tip: a tuple is immutable. Use a list if the values need to change."),
+    ("unsupported operand type(s) for +", "Tip: check you are adding numbers, not whole lists or text."),
+    ("is not defined", "Tip: check the name is spelt exactly as in the task, and that it is created before it is used."),
+]
+
+def _format_error(e):
+    if isinstance(e, SyntaxError):
+        return f"Line {e.lineno}: {type(e).__name__}: {e.msg}"
+    line = None
+    for fr in traceback.extract_tb(e.__traceback__):
+        if fr.filename == "<student>":
+            line = fr.lineno
+    where = f"Line {line}: " if line else ""
+    msg = f"{where}{type(e).__name__}: {e}"
+    for key, tip in TIPS:
+        if key in str(e):
+            msg += "\n" + tip
+            break
+    return msg
+
+def run_student(code):
+    """Used by the Run button. Returns an error message, or an empty string."""
+    try:
+        exec(compile(code, "<student>", "exec"), {"__name__": "__main__"})
+        return ""
+    except Exception as e:
+        return _format_error(e)
+
+def _run(code):
+    ns = {"__name__": "__main__"}
+    buf = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(buf):
+            exec(compile(code, "<student>", "exec"), ns)
+    except Exception as e:
+        raise StudentError(_format_error(e))
+    return ns, buf.getvalue()
+
+def _swap(code, var, literal):
+    """Replace the starting value of a variable (even a list over several lines) with new test data."""
+    m = re.search(rf"^([ \t]*){var}[ \t]*=[ \t]*", code, flags=re.M)
+    if not m:
+        return None
+    start, i = m.start(), m.end()
+    if i < len(code) and code[i] in "[(":
+        depth = 0
+        j = i
+        while j < len(code):
+            ch = code[j]
+            if ch in "[(":
+                depth += 1
+            elif ch in "])":
+                depth -= 1
+                if depth == 0:
+                    j += 1
+                    break
+            j += 1
+        end = j
+    else:
+        end = code.find("\n", i)
+        end = len(code) if end == -1 else end
+    return code[:start] + f"{m.group(1)}{var} = {literal}" + code[end:]
+
+class AltError(Exception):
+    pass
+
+def _run_alt(code):
+    try:
+        return _run(code)
+    except StudentError as e:
+        raise AltError("Your code works for this data, but it crashed when the checker tried different data:\n"
+                       + str(e) + "\nAvoid fixed numbers: use len() so your code works for any size.")
+
+def _r(ok, msg):
+    return json.dumps({"ok": ok, "msg": msg})
+
+def _need(ns, *names):
+    for name in names:
+        if name not in ns:
+            return f"No variable called {name} was found. Check the spelling."
+    return None
+
+def _dots(s):
+    return str(s).replace(" ", "·")
+
+HARDCODED = ("Your code works for this data, but not when the starting values change. "
+             "Calculate from the list instead of typing in the answer.")
+
+
+def _call(fn, *args):
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            return fn(*copy.deepcopy(args)), None
+    except Exception as e:
+        return None, _format_error(e)
+
+import os, tempfile, shutil
+
+TIPS = [
+    ("FileNotFoundError", "Tip: Python can't find that file. Check the file name, spelling and .txt ending. Opening with \"r\" never creates a file."),
+    ("write() argument must be str", "Tip: write() only accepts text. Turn numbers into text with str(), or use an f-string."),
+    ("not writable", "Tip: the file was opened for reading (\"r\"). Open it with \"w\" or \"a\" to write to it."),
+    ("not readable", "Tip: the file was opened for writing. Close it, then open it again with \"r\" to read it."),
+    ("I/O operation on closed file", "Tip: the file has already been closed. Do all your reading or writing BEFORE close()."),
+    ("can only concatenate str", "Tip: you can't join text and a number with +. Turn the number into text with str() first."),
+    ("can't multiply sequence", "Tip: that value is still text. Convert it with int() or float() before doing maths."),
+    ("invalid literal for int()", "Tip: int() can't convert that text. Did you remove the \"\\n\" with strip(\"\\n\") and pick the right field?"),
+    ("could not convert string to float", "Tip: float() can't convert that text. Did you remove the \"\\n\" and pick the right field?"),
+    ("list index out of range", "Tip: that field does not exist. Check how many items split(\",\") gave you; the first is [0]."),
+    ("is not defined", "Tip: check the name is spelt exactly as in the task, and that it is created before it is used."),
+]
+
+def _format_error(e):
+    if isinstance(e, SyntaxError):
+        return f"Line {e.lineno}: {type(e).__name__}: {e.msg}"
+    line = None
+    for fr in traceback.extract_tb(e.__traceback__):
+        if fr.filename == "<student>":
+            line = fr.lineno
+    where = f"Line {line}: " if line else ""
+    msg = f"{where}{type(e).__name__}: {e}"
+    for key, tip in TIPS:
+        if key in msg:
+            msg += "\n" + tip
+            break
+    return msg
+
+# ---------- Practice files ----------
+START_FILES = {
+    "colours.txt": "red\ngreen\nblue\n",
+    "temps.txt": "Mon,14\nTue,9\nWed,17\n",
+    "rsvp.txt": "Ana,Yes\nBo,No\nCal,Yes\n",
+    "gym.txt": "Ali,12\nBea,3\nCem,8\nDot,15\n",
+    "stalls.txt": "Cakes,12,15,9\nBooks,4,0,7\nToys,10,14,13\n",
+}
+HOME = os.getcwd()
+
+def _write_files(files, folder="."):
+    for name, text in files.items():
+        f = open(os.path.join(folder, name), "w")
+        f.write(text)
+        f.close()
+
+def reset_files():
+    os.chdir(HOME)
+    for name in os.listdir("."):
+        if name.endswith(".txt"):
+            os.remove(name)
+    _write_files(START_FILES)
+
+def _close_all(ns):
+    """Close files the student left open (so their data is saved) and report whether any were open."""
+    left = False
+    for v in list(ns.values()):
+        if isinstance(v, io.IOBase) and not v.closed:
+            left = True
+            try:
+                v.close()
+            except Exception:
+                pass
+    return left
+
+def run_student(code, reset=""):
+    """Used by the Run button. Resets the named practice files first, then runs the code."""
+    os.chdir(HOME)
+    names = [n.strip() for n in reset.split(",") if n.strip()]
+    _write_files({n: START_FILES.get(n, "") for n in names})   # output files start empty
+    ns = {"__name__": "__main__"}
+    try:
+        exec(compile(code, "<student>", "exec"), ns)
+        _close_all(ns)
+        return ""
+    except Exception as e:
+        _close_all(ns)
+        return _format_error(e)
+
+class Sandbox:
+    """Runs code in a fresh, private folder holding only the given files."""
+    def __init__(self, files):
+        self.files = files
+    def run(self, code, alt=False):
+        folder = tempfile.mkdtemp()
+        _write_files(self.files, folder)
+        ns = {"__name__": "__main__"}
+        buf = io.StringIO()
+        os.chdir(folder)
+        try:
+            with contextlib.redirect_stdout(buf):
+                exec(compile(code, "<student>", "exec"), ns)
+            left_open = _close_all(ns)
+            out = {}
+            for n in os.listdir("."):
+                f = open(n, "r")
+                out[n] = f.read()
+                f.close()
+        except Exception as e:
+            _close_all(ns)
+            msg = _format_error(e)
+            if alt:
+                raise AltError("Your code works for the practice file, but it crashed when the checker tried a different file:\n"
+                               + msg)
+            raise StudentError(msg)
+        finally:
+            os.chdir(HOME)
+            shutil.rmtree(folder, ignore_errors=True)
+        return ns, buf.getvalue(), out, left_open
+
+LEFT_OPEN = "Nearly! A file was left open. Add close() when you have finished with it, or your data may not be saved."
+HARD = ("Your code works for the practice file, but not when the file holds different data. "
+        "Work the answer out from what you read in the file instead of typing it in.")
+
+def _lines(text):
+    return text.split("\n")
+
+def _show(text):
+    if not text:
+        return "   (empty file)"
+    rows = []
+    for l in text.splitlines(True):
+        rows.append("   " + l.rstrip("\n") + ("" if l.endswith("\n") else "    ← no \\n at the end"))
+    return "\n".join(rows)
+
+def _diff_file(name, got, want):
+    if got is None:
+        return f"There is no file called {name}. Check the name in your open() line."
+    if got == want:
+        return None
+    if got.replace("\n", "") == want.replace("\n", "") and "\n" not in got:
+        return f"{name} has everything on one line. Add \"\\n\" to the end of each write() to start a new line."
+    if got == want.rstrip("\n"):
+        return f"{name} is missing the \"\\n\" at the end of the last line."
+    return f"{name} does not match.\nExpected:\n{_show(want)}\nYours:\n{_show(got)}"
+
+# ---------- Question 3 ----------
+def _seven(n):
+    return "".join(f"{i} x {n} = {i * n}\n" for i in range(1, 6))
+
+def check_q3(code):
+    ns, out, files, left = Sandbox({"seven.txt": ""}).run(code)
+    if left:
+        return _r(False, LEFT_OPEN)
+    d = _diff_file("seven.txt", files.get("seven.txt"), _seven(7))
+    if d:
+        return _r(False, d)
+    if not re.search(r"\bfor\b", code):
+        return _r(False, "Your file is right, but the question asks you to use a for loop, not five separate write() lines.")
+    alt = _swap(code, "number", "9")
+    if alt is None:
+        return _r(False, "Keep the starting line number = 7.")
+    _, _, files2, _ = Sandbox({"seven.txt": ""}).run(alt, alt=True)
+    if files2.get("seven.txt") != _seven(9):
+        return _r(False, "Your file is right for 7, but not when number changes. Use the variable number in your f-string, not a fixed 7.")
+    return _r(True, "Correct! The loop wrote five lines, and the \"\\n\" at the end of each write() put every sum on its own line.")
+
+# ---------- Question 6 ----------
+def _bus_text(buses):
+    return "".join(f"{b[0]},{b[1]},{b[2]}\n" for b in buses)
+
+def check_q6(code):
+    ns, out, files, left = Sandbox({"buses.txt": ""}).run(code)
+    if left:
+        return _r(False, LEFT_OPEN)
+    want = _bus_text([["X1", "08:15", 12], ["24", "08:40", 5], ["7A", "09:05", 20]])
+    d = _diff_file("buses.txt", files.get("buses.txt"), want)
+    if d:
+        if files.get("buses.txt") and ", " in files["buses.txt"]:
+            d += "\nThere should be no spaces: just a comma between fields."
+        return _r(False, d)
+    test = [["N3", "23:50", 0], ["101", "06:05", 33]]
+    alt = _swap(code, "buses", repr(test))
+    if alt is None:
+        return _r(False, "Keep the starting lines for buses.")
+    _, _, files2, _ = Sandbox({"buses.txt": ""}).run(alt, alt=True)
+    if files2.get("buses.txt") != _bus_text(test):
+        return _r(False, "Your code works for these buses, but not when the list changes. Write each record from the loop variable.")
+    return _r(True, "Correct! Each bus became one line: str() turned the seat count into text, commas separated the fields and \"\\n\" ended the line.")
+
+# ---------- Question 9 ----------
+def _busy(text, m):
+    names = []
+    for line in text.split("\n"):
+        if line:
+            x = line.split(",")
+            if int(x[1]) >= m:
+                names.append(x[0])
+    return names
+
+Q9_FILES = {"gym.txt": START_FILES["gym.txt"], "club2.txt": "Eve,5\nFinn,5\nGus,30\n", "empty.txt": ""}
+Q9_TESTS = [("gym.txt", 8), ("gym.txt", 20), ("gym.txt", 3), ("club2.txt", 5), ("club2.txt", 6), ("empty.txt", 1)]
+
+def _in_folder(files, fn):
+    folder = tempfile.mkdtemp()
+    _write_files(files, folder)
+    os.chdir(folder)
+    try:
+        return fn(folder)
+    finally:
+        os.chdir(HOME)
+        shutil.rmtree(folder, ignore_errors=True)
+
+def check_q9(code):
+    ns, out, files, left = Sandbox(dict(Q9_FILES)).run(code)
+    if not callable(ns.get("busy_members")):
+        return _r(False, "No subroutine called busy_members was found. Check the spelling.")
+    if left:
+        return _r(False, LEFT_OPEN)
+    fn = ns["busy_members"]
+    def run_tests(folder):
+        for name, m in Q9_TESTS:
+            got, err = _call(fn, name, m)
+            call = f"busy_members({name!r}, {m})"
+            if err:
+                return _r(False, f"{call} caused an error:\n{err}")
+            want = _busy(Q9_FILES[name], m)
+            if got is None:
+                return _r(False, f"{call} returned None. Use return, not print.")
+            if got != want:
+                hint = ""
+                if name != "gym.txt" and got == _busy(Q9_FILES["gym.txt"], m):
+                    hint = "\nYour subroutine always reads gym.txt. Open p_filename instead."
+                elif isinstance(got, list) and len(got) == len(_busy(Q9_FILES[name], m + 1)) and m == 8:
+                    hint = "\nCem has exactly 8 visits and should be included: use >= not >."
+                return _r(False, f"{call}\nExpected: {want!r}\nYours:    {got!r}{hint}")
+        return None
+    res = _in_folder(dict(Q9_FILES), run_tests)
+    if res:
+        return res
+    return _r(True, f"Correct! busy_members passed all {len(Q9_TESTS)} tests, including a different file, an exact match on the minimum and an empty file.")
+
+# ---------- Question 10 ----------
+def _totals(text):
+    lines, best, best_total = "", "", -1
+    for line in text.split("\n"):
+        if line:
+            x = line.split(",")
+            t = int(x[1]) + int(x[2]) + int(x[3])
+            lines += f"{x[0]},{t}\n"
+            if t > best_total:
+                best, best_total = x[0], t
+    return lines, best
+
+Q10_FILES = {"stalls.txt": START_FILES["stalls.txt"],
+             "fair.txt": "Plants,9,9,9\nJam,30,1,2\nHats,5,20,8\n",
+             "one.txt": "Soap,0,0,4\n"}
+
+def check_q10(code):
+    ns, out, files, left = Sandbox(dict(Q10_FILES, **{"totals.txt": ""})).run(code)
+    if not callable(ns.get("write_totals")):
+        return _r(False, "No subroutine called write_totals was found. Check the spelling.")
+    if left:
+        return _r(False, LEFT_OPEN)
+    fn = ns["write_totals"]
+    def run_tests(folder):
+        for src in ("stalls.txt", "fair.txt", "one.txt"):
+            outname = "out_" + src
+            call = f"write_totals({src!r}, {outname!r})"
+            got, err = _call(fn, src, outname)
+            if err:
+                return _r(False, f"{call} caused an error:\n{err}")
+            want_text, want_best = _totals(Q10_FILES[src])
+            if not os.path.exists(outname):
+                return _r(False, f"{call} did not create {outname}. Open the file named by p_out, not a fixed name.")
+            f = open(outname, "r"); written = f.read(); f.close()
+            d = _diff_file(outname, written, want_text)
+            if d:
+                return _r(False, f"After {call}:\n" + d)
+            if got is None:
+                return _r(False, f"{call} returned None. Return the name of the best stall.")
+            if got != want_best:
+                return _r(False, f"{call} returned {got!r}, but the stall with the biggest total is {want_best!r}.")
+        return None
+    res = _in_folder(dict(Q10_FILES), run_tests)
+    if res:
+        return res
+    return _r(True, "Correct! write_totals wrote a total line for every stall, returned the best stall, and passed hidden tests on two other files.")
+
+CHECKS = {"q3": check_q3, "q6": check_q6, "q9": check_q9, "q10": check_q10}
+
+def verify(cid, code):
+    try:
+        return CHECKS[cid](code)
+    except StudentError as e:
+        return _r(False, "Your code has an error, so it could not be checked:\n" + str(e))
+    except AltError as e:
+        return _r(False, str(e))
+    finally:
+        os.chdir(HOME)
+
+for _n in os.listdir("."):
+    if _n.endswith(".txt"):
+        os.remove(_n)
+_write_files(START_FILES)
+
+</script>
+
+<script>
+
+
+
+(function () {
+  const statusEl = document.getElementById("py-status");
+  let pyodidePromise = null;
+
+  /* ---------- Python ---------- */
+  function getPython() {
+    if (!pyodidePromise) {
+      if (typeof loadPyodide === "undefined") {
+        statusEl.textContent = "⚠️ Python could not load. Check your internet connection and refresh the page.";
+        return Promise.reject(new Error("Pyodide script not loaded"));
+      }
+      pyodidePromise = loadPyodide().then((py) => {
+        py.runPython(document.getElementById("checker").textContent);
+        statusEl.textContent = "✅ Python is ready. Press Run (or Ctrl + Enter) in any sandbox.";
+        return py;
+      }).catch((err) => {
+        statusEl.textContent = "⚠️ Python could not load. Check your internet connection and refresh the page.";
+        pyodidePromise = null;
+        throw err;
+      });
+    }
+    return pyodidePromise;
+  }
+
+  function buildSandbox(box) {
+    const textarea = box.querySelector("textarea");
+    const starter = textarea.value;
+    const checkId = box.dataset.check;
+
+    const head = document.createElement("div");
+    head.className = "sandbox-head";
+    head.textContent = "🐍 Python Sandbox";
+    box.insertBefore(head, textarea);
+
+    const buttons = document.createElement("div");
+    buttons.className = "buttons";
+    const runBtn = document.createElement("button");
+    runBtn.className = "run";
+    runBtn.textContent = "▶ Run";
+    buttons.appendChild(runBtn);
+
+    let checkBtn = null;
+    if (checkId) {
+      checkBtn = document.createElement("button");
+      checkBtn.className = "check";
+      checkBtn.textContent = "✔ " + (box.dataset.verify || "Check");
+      buttons.appendChild(checkBtn);
+    }
+    const resetBtn = document.createElement("button");
+    resetBtn.className = "reset";
+    resetBtn.textContent = "↺ Reset";
+    buttons.appendChild(resetBtn);
+    box.appendChild(buttons);
+
+    const output = document.createElement("pre");
+    output.className = "output";
+    output.textContent = "Output will appear here.";
+    box.appendChild(output);
+
+    const feedback = document.createElement("div");
+    feedback.className = "feedback";
+    feedback.setAttribute("role", "status");
+    box.appendChild(feedback);
+
+    function setBusy(busy) {
+      runBtn.disabled = busy;
+      if (checkBtn) checkBtn.disabled = busy;
+    }
+
+    async function run() {
+      setBusy(true);
+      output.classList.remove("error");
+      feedback.className = "feedback";
+      output.textContent = "Running…";
+      let printed = "";
+      try {
+        const py = await getPython();
+        py.setStdout({ batched: (s) => { printed += s + "\n"; } });
+        const err = py.globals.get("run_student")(textarea.value, box.dataset.files || "");
+        if (err) {
+          output.classList.add("error");
+          output.textContent = (printed ? printed + "\n" : "") + err;
+        } else {
+          output.textContent = printed || "(Your code ran but did not print anything.)";
+        }
+      } catch (e) {
+        output.classList.add("error");
+        output.textContent = "Python is not available yet. Refresh the page and try again.";
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function check() {
+      setBusy(true);
+      feedback.className = "feedback";
+      try {
+        const py = await getPython();
+        const res = JSON.parse(py.globals.get("verify")(checkId, textarea.value));
+        feedback.textContent = (res.ok ? "✅ " : "❌ ") + res.msg;
+        feedback.className = "feedback " + (res.ok ? "pass" : "fail");
+      } catch (e) {
+        feedback.textContent = "❌ Python is not available yet. Refresh the page and try again.";
+        feedback.className = "feedback fail";
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    runBtn.addEventListener("click", run);
+    if (checkBtn) checkBtn.addEventListener("click", check);
+    resetBtn.addEventListener("click", () => {
+      textarea.value = starter;
+      output.classList.remove("error");
+      output.textContent = "Output will appear here.";
+      feedback.className = "feedback";
+    });
+
+    textarea.addEventListener("keydown", (e) => {
+      if (e.key === "Tab") {
+        e.preventDefault();
+        const s = textarea.selectionStart, end = textarea.selectionEnd;
+        textarea.value = textarea.value.slice(0, s) + "    " + textarea.value.slice(end);
+        textarea.selectionStart = textarea.selectionEnd = s + 4;
+      } else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        run();
+      }
+    });
+  }
+
+  document.querySelectorAll(".sandbox").forEach(buildSandbox);
+  getPython().catch(() => {});
+})();
+
+/* ---------- Answer boxes: saved in this browser, and copied all at once ---------- */
+(function () {
+  const KEY = "develop-u210-text-files-answers";
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { saved = {}; }
+  const boxes = document.querySelectorAll("textarea.ans");
+  boxes.forEach((b) => {
+    if (saved[b.dataset.q]) b.value = saved[b.dataset.q];
+    b.addEventListener("input", () => {
+      saved[b.dataset.q] = b.value;
+      try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {}
+    });
+  });
+  const msg = document.getElementById("copy-msg");
+
+  function gather() {
+    const parts = ["Develop Task: Text Files", ""];
+    for (let n = 1; n <= 10; n++) {
+      const box = document.querySelector('textarea.ans[data-q="' + n + '"]');
+      const sandbox = document.querySelector('.sandbox[data-q="' + n + '"] textarea');
+      let text = box ? box.value.trim() : (sandbox ? sandbox.value.trim() : "");
+      parts.push("Question " + n + (sandbox && !box ? " (my code)" : "") + ":");
+      parts.push(text || "(no answer yet)");
+      parts.push("");
+    }
+    return parts.join("\n");
+  }
+
+  document.getElementById("copy-all").addEventListener("click", async () => {
+    const text = gather();
+    try {
+      await navigator.clipboard.writeText(text);
+      msg.textContent = "✅ Copied! Paste your answers into Canvas or your notes.";
+    } catch (e) {
+      const ta = document.createElement("textarea");
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch (e2) {}
+      document.body.removeChild(ta);
+      msg.textContent = ok ? "✅ Copied! Paste your answers into Canvas or your notes."
+                           : "⚠️ Your browser blocked copying. Select your answers and copy them by hand.";
+    }
+  });
+
+  document.getElementById("clear-all").addEventListener("click", () => {
+    if (!boxes.length) return;
+    boxes.forEach((b) => { b.value = ""; });
+    saved = {};
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    msg.textContent = "Your answer boxes have been cleared.";
+  });
+})();
+
+/* ---------- Show answer: unlocks after the student has had a go ---------- */
+(function () {
+  const KEY = "develop-u210-text-files-unlocked";
+  let unlocked = {};
+  try { unlocked = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { unlocked = {}; }
+
+  function unlock(q) {
+    const d = document.querySelector('details.reveal[data-q="' + q + '"]');
+    if (!d || !d.classList.contains("locked")) return;
+    d.classList.remove("locked", "show-note");
+    unlocked[q] = true;
+    try { localStorage.setItem(KEY, JSON.stringify(unlocked)); } catch (e) {}
+  }
+
+  document.querySelectorAll("details.reveal").forEach((d) => {
+    if (unlocked[d.dataset.q]) d.classList.remove("locked");
+    d.querySelector("summary").addEventListener("click", (e) => {
+      if (d.classList.contains("locked")) {
+        e.preventDefault();
+        d.classList.add("show-note");
+      }
+    });
+  });
+
+  // Writing in the answer box unlocks that question
+  document.querySelectorAll("textarea.ans").forEach((b) => {
+    b.addEventListener("input", () => { if (b.value.trim()) unlock(b.dataset.q); });
+    if (b.value.trim()) unlock(b.dataset.q);
+  });
+
+  // Pressing Run or Check in a question unlocks it
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("button.run, button.check");
+    if (!btn) return;
+    const q = btn.closest(".question");
+    const d = q && q.querySelector("details.reveal");
+    if (d) unlock(d.dataset.q);
+  });
+})();
+</script>
+</body>
+</html>
